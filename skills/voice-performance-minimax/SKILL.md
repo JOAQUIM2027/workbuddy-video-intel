@@ -47,6 +47,18 @@ description: 用 Minimax T2A 做双角色对话配音时，控制"像谁/是不�
 - 成片字幕 → 无标点。
 不要让标点回流到文案文件里。
 
+## 换配音但不重渲画面（本机验证过的做法）
+配音升级不必重渲上万帧。已出片换新配音走 `E:\ComfyUI\work\remix_perf.py`：
+```powershell
+& $py "E:\ComfyUI\work\remix_perf.py" "<timeline.json>" "<原成片.mp4>" "<tts目录>" "<tts_perf目录>" "<输出.mp4>"
+```
+原理与要点：
+- 新 TTS 用 `atempo` 夹在 **[0.85, 1.25]** 区间，把每段填回原段时长 → 时间轴完全不变 → `-c:v copy` 挂新音轨，秒级出片；
+- 夹住的意义：放慢超过 0.85 会出机器味，加速超过 1.25 会赶；
+- 脚本会顺手写出 `timeline_perf.json`（audio 指向对齐后的 `_fit.wav`），给 `video-pacing-tighten` 精确切停顿用；
+- 实测：第②组 348.5s 全片换配音 + 出紧凑版约 6 分钟（对比重渲画面 13 分钟以上）。
+- 注意：如果只换音频、又想让句眼停顿留在成片里，tighten 必须对 verdict/answer 段放宽 `tail_pad`（见 `video-pacing-tighten`）。
+
 ## 坑
 - API Key 与 GroupId 见 `F:\共享\栋哥和美女机器人\IP角色\声音\老王和米娅的配音.docx`（不外传，不写进仓库）。
 - 每次调用间隔 ≥3s，否则易触发限流。

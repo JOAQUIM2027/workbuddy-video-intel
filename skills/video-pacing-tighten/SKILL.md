@@ -31,6 +31,12 @@ $py='E:\ComfyUI\portable\python_embeded\python.exe'
 - 纯画面加速段用 `aevalsrc=0` 补等长静音，保证音画不错位。
 - filter 脚本落到输出同目录 `_tighten_filter.txt`（Windows 命令行长度限制的绕法）。
 
+## 配音带表演停顿时的特殊处理（2026-01-01 增补）
+配音按 `voice-performance-minimax` 加了句眼停顿后，默认的 `tail_pad=0.06` 会把停顿全剪掉，等于白做。此时：
+- `kind` 为 `verdict` / `answer` 的段：`tail_pad=0.20`（每个语音段尾巴留 0.20s，停顿活下来，其余照剪）；
+- 其余段仍用 `tail_pad=0.06`、`min_sil=0.18`；
+- 代价：整片约 +5% 时长（348.5s 版：258s → 278s），属正常，不要为了追回时长把 tail_pad 压回去。
+
 ## 合格判定（交付前必查）
 1. 整体压缩比落在 **0.72–0.76**（348s → 258s；326s → 239s）。
 2. `silencedetect=noise=-30dB:d=0.4` 复检后，除以下三类，**不得再有 >0.4s 静音**：

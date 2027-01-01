@@ -12,9 +12,9 @@ NOISE = "-30dB"
 MIN_SIL = 0.18
 
 
-def detect_silence(mp3):
+def detect_silence(mp3, min_sil=MIN_SIL):
     r = subprocess.run([FF, "-hide_banner", "-i", mp3, "-af",
-                        "silencedetect=noise=%s:d=%s" % (NOISE, MIN_SIL), "-f", "null", "-"],
+                        "silencedetect=noise=%s:d=%s" % (NOISE, min_sil), "-f", "null", "-"],
                        capture_output=True, text=True)
     txt = r.stderr
     starts = [float(x) for x in re.findall(r"silence_start:\s*([0-9.]+)", txt)]
@@ -22,12 +22,14 @@ def detect_silence(mp3):
     return starts, ends
 
 
-def keep_intervals(mp3, start_in_video, head_pad=0.04, tail_pad=0.06, whole=None):
-    """返回视频时间轴上的 (t0,t1) 语音保留区间。"""
+def keep_intervals(mp3, start_in_video, head_pad=0.04, tail_pad=0.06, whole=None,
+                   min_sil=MIN_SIL):
+    """返回视频时间轴上的 (t0,t1) 语音保留区间。
+    min_sil 放大（如 0.85）时，段内短于该值的「表演停顿」会被保留下来。"""
     d = whole if whole else float(subprocess.run(
         [FFPROBE, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mp3],
         capture_output=True, text=True).stdout.strip())
-    ss, se = detect_silence(mp3)
+    ss, se = detect_silence(mp3, min_sil)
     spans, cur = [], 0.0
     for s, e in zip(ss, se):
         if s > cur + 0.05:
@@ -92,7 +94,12 @@ def main():
             mp3 = None; start = 0
             clips.append((s["t0"], min(s["t0"] + 1.5, s["t1"]), 1.0))
         if mp3 and os.path.exists(mp3):
-            clips += [(a, c, 1.0) for a, c in keep_intervals(mp3, start)]
+            # verdict/answer 段：每个语音段尾部多留 0.30s，让「表演停顿」活下来，其余照剪
+            if s["kind"] in ("verdict", "answer"):
+                clips += [(a, c, 1.0) for a, c in
+                          keep_intervals(mp3, start, tail_pad=0.20)]
+            else:
+                clips += [(a, c, 1.0) for a, c in keep_intervals(mp3, start)]
         i += 1
 
     total = sum((c[1] - c[0]) / c[2] for c in clips)
@@ -130,3 +137,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
