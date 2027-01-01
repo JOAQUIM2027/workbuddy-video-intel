@@ -1,0 +1,6 @@
+_test/
+__pycache__/
+*.pyc
+node_modules/
+.env
+.venv/
