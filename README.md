@@ -17,6 +17,8 @@
 skills/
   video-structure-scene/     scene_report.py + SKILL.md    视频结构拆解（可直接被豆包调用）
   ui-replica-from-media/     palette_layout.py + SKILL.md  配色与版式提炼（免 API key）
+  video-pacing-tighten/      tighten.py + SKILL.md         成片紧凑化（去停顿/检索段3.5×/截长尾）
+  voice-performance-minimax/ pause_calibration.py + SKILL.md  Minimax 配音表演（句眼停顿+语速）
 vendor/
   PySceneDetect/             上游源码快照（scenedetect 包）
   screenshot-to-code/        上游源码快照（React + FastAPI，可选增强，需自备 LLM key）
